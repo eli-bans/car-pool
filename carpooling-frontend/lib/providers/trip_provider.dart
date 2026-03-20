@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:carpooling_frontend/core/api/api_client.dart';
 import 'package:carpooling_frontend/core/api/api_endpoints.dart';
+import 'package:carpooling_frontend/core/demo/mock_data.dart';
+import 'package:carpooling_frontend/core/storage/token_storage.dart';
 import 'package:carpooling_frontend/models/trip_model.dart';
+import 'package:carpooling_frontend/providers/auth_provider.dart';
 
 // ─── Search Parameters ───────────────────────────────────────────────────────
 
@@ -71,6 +74,7 @@ final searchParamsProvider = StateProvider<SearchParams>((ref) => const SearchPa
 final tripSearchProvider = FutureProvider.family<List<TripModel>, SearchParams>(
   (ref, params) async {
     if (!params.isValid) return [];
+    if (ref.watch(authProvider).isDemoMode) return mockTrips;
     final response = await ApiClient.instance.get(
       ApiEndpoints.searchTrips,
       queryParams: params.toQueryParams(),
@@ -85,6 +89,7 @@ final tripSearchProvider = FutureProvider.family<List<TripModel>, SearchParams>(
 
 final nearbyTripsProvider = FutureProvider.family<List<TripModel>, Map<String, double>>(
   (ref, coords) async {
+    if (ref.watch(authProvider).isDemoMode) return mockTrips;
     final lat = coords['lat']!;
     final lng = coords['lng']!;
     final response = await ApiClient.instance.get(
@@ -101,14 +106,49 @@ final nearbyTripsProvider = FutureProvider.family<List<TripModel>, Map<String, d
 
 final tripDetailProvider = FutureProvider.family<TripModel, String>(
   (ref, tripId) async {
+    if (ref.watch(authProvider).isDemoMode) {
+      return mockTrips.firstWhere(
+        (t) => t.id == tripId,
+        orElse: () => mockTrips.first,
+      );
+    }
     final response = await ApiClient.instance.get(ApiEndpoints.tripDetail(tripId));
     return TripModel.fromJson(response.data as Map<String, dynamic>);
   },
 );
 
 final driverTripsProvider = FutureProvider<List<TripModel>>((ref) async {
+  if (ref.watch(authProvider).isDemoMode) return [];
   final response = await ApiClient.instance.get(ApiEndpoints.trips);
   final results = response.data as Map<String, dynamic>;
   final items = results['results'] as List? ?? results['data'] as List? ?? [];
   return items.map((e) => TripModel.fromJson(e as Map<String, dynamic>)).toList();
 });
+
+// ─── Trip Notifier (driver actions) ─────────────────────────────────────────
+
+class TripNotifier extends StateNotifier<AsyncValue<void>> {
+  TripNotifier() : super(const AsyncValue.data(null));
+
+  Future<bool> cancel(String tripId) async {
+    state = const AsyncValue.loading();
+    if (await TokenStorage.instance.isDemoMode()) {
+      await Future.delayed(const Duration(milliseconds: 400));
+      state = const AsyncValue.data(null);
+      return true;
+    }
+    try {
+      await ApiClient.instance.post(ApiEndpoints.cancelTrip(tripId));
+      state = const AsyncValue.data(null);
+      return true;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return false;
+    }
+  }
+}
+
+final tripNotifierProvider =
+    StateNotifierProvider<TripNotifier, AsyncValue<void>>(
+  (ref) => TripNotifier(),
+);

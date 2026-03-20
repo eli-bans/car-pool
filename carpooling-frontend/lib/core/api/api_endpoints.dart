@@ -18,6 +18,7 @@ class ApiEndpoints {
   // ─── Trips ───────────────────────────────────────────────────────────
   static const String trips = '/api/v1/trips/';
   static String tripDetail(String tripId) => '/api/v1/trips/$tripId/';
+  static String cancelTrip(String tripId) => '/api/v1/trips/$tripId/cancel/';
 
   // ─── Search ──────────────────────────────────────────────────────────
   static const String searchTrips = '/api/v1/search/trips/';
@@ -33,6 +34,12 @@ class ApiEndpoints {
 
   // ─── Ratings ─────────────────────────────────────────────────────────
   static const String ratings = '/api/v1/ratings/';
+
+  // ─── Instant Rides ───────────────────────────────────────────────────
+  static const String rides = '/api/v1/rides/';
+  static const String requestRide = '/api/v1/rides/';
+  static String cancelRide(String rideId) => '/api/v1/rides/$rideId/cancel/';
+  static String rideDetail(String rideId) => '/api/v1/rides/$rideId/';
 
   // ─── Notifications ───────────────────────────────────────────────────
   static const String deviceTokens = '/api/v1/notifications/device-tokens/';

@@ -18,29 +18,12 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _originController = TextEditingController();
   final _destinationController = TextEditingController();
-  DateTime? _selectedDate;
 
   @override
   void dispose() {
     _originController.dispose();
     _destinationController.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 60)),
-      builder: (ctx, child) => Theme(
-        data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.dark(primary: AppTheme.accent),
-        ),
-        child: child!,
-      ),
-    );
-    if (picked != null) setState(() => _selectedDate = picked);
   }
 
   void _search() {
@@ -58,7 +41,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       destinationLabel: _destinationController.text.trim(),
       destinationLat: 5.6200,
       destinationLng: -0.2000,
-      date: _selectedDate ?? DateTime.now(),
       seats: 1,
     );
     // Navigate to search results
@@ -183,63 +165,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                         const SizedBox(height: AppTheme.space8),
-                        // Date + Search row
-                        Row(
-                          children: [
-                            GestureDetector(
-                              onTap: _pickDate,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 13),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.surfaceElevated,
-                                  borderRadius: BorderRadius.circular(
-                                      AppTheme.radiusMd),
-                                  border: Border.all(
-                                      color: _selectedDate != null
-                                          ? AppTheme.accent
-                                          : AppTheme.divider),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.calendar_today_rounded,
-                                      size: 16,
-                                      color: _selectedDate != null
-                                          ? AppTheme.accent
-                                          : AppTheme.textSecondary,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      _selectedDate != null
-                                          ? DateFormat('MMM d').format(_selectedDate!)
-                                          : 'Today',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium
-                                          ?.copyWith(
-                                            color: _selectedDate != null
-                                                ? AppTheme.textPrimary
-                                                : AppTheme.textSecondary,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                        // Search button
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: _search,
+                            icon: const Icon(Icons.search_rounded, size: 18),
+                            label: const Text('Search'),
+                            style: ElevatedButton.styleFrom(
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 14),
                             ),
-                            const SizedBox(width: AppTheme.space8),
-                            Expanded(
-                              child: ElevatedButton.icon(
-                                onPressed: _search,
-                                icon: const Icon(Icons.search_rounded, size: 18),
-                                label: const Text('Search'),
-                                style: ElevatedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                      vertical: 14),
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ],
                     ),
@@ -256,22 +193,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   Row(
                     children: [
                       _QuickActionButton(
-                        icon: Icons.add_circle_rounded,
-                        label: 'Offer Ride',
+                        icon: Icons.local_taxi_rounded,
+                        label: 'Request\nRide',
                         color: AppTheme.accent,
+                        onTap: () => context.pushNamed('requestRide'),
+                      ),
+                      const SizedBox(width: AppTheme.space12),
+                      _QuickActionButton(
+                        icon: Icons.add_circle_rounded,
+                        label: 'Offer\nRide',
+                        color: AppTheme.success,
                         onTap: () => context.pushNamed('createTrip'),
                       ),
                       const SizedBox(width: AppTheme.space12),
                       _QuickActionButton(
-                        icon: Icons.directions_car_filled_rounded,
-                        label: 'My Trips',
-                        color: AppTheme.success,
-                        onTap: () => context.pushNamed('driverTrips'),
-                      ),
-                      const SizedBox(width: AppTheme.space12),
-                      _QuickActionButton(
                         icon: Icons.star_rounded,
-                        label: 'Become Driver',
+                        label: 'Become\nDriver',
                         color: AppTheme.warning,
                         onTap: () => context.pushNamed('driverApply'),
                       ),
@@ -280,8 +217,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                   const SizedBox(height: AppTheme.space32),
 
-                  // Nearby rides section
-                  const SectionHeader(title: 'Nearby Rides'),
+                  // Nearby carpools section
+                  const SectionHeader(title: 'Nearby Carpools'),
                 ],
               ),
             ),
@@ -374,9 +311,9 @@ class _QuickActionButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(
               vertical: AppTheme.space16, horizontal: AppTheme.space8),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.08),
+            color: color.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-            border: Border.all(color: color.withOpacity(0.2)),
+            border: Border.all(color: color.withValues(alpha: 0.2)),
           ),
           child: Column(
             children: [

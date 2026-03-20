@@ -48,13 +48,14 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
 
     try {
       await ref.read(authProvider.notifier).requestOtp(phone);
-      if (mounted) context.pushNamed('otp', extra: phone);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$e'), backgroundColor: AppTheme.error),
-        );
-      }
+      if (!context.mounted) return;
+      context.pushNamed('otp', extra: phone);
+    } catch (_) {
+      if (!context.mounted) return;
+      final msg = ref.read(authProvider).error ?? 'Something went wrong';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg), backgroundColor: AppTheme.error),
+      );
     }
   }
 
@@ -63,13 +64,35 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
     final auth = ref.watch(authProvider);
 
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppTheme.space24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Spacer(flex: 2),
+              const SizedBox(height: 32),
+
+              // Demo — prominent at top
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: auth.isLoading
+                      ? null
+                      : () async {
+                          await ref.read(authProvider.notifier).loginAsDemo();
+                          if (!context.mounted) return;
+                          context.goNamed('home');
+                        },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppTheme.accent,
+                    side: const BorderSide(color: AppTheme.accent, width: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  child: const Text('Try demo (no sign-in)'),
+                ),
+              ),
+              const SizedBox(height: AppTheme.space24),
 
               // Logo / brand
               Container(
@@ -137,7 +160,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
                 ],
               ),
 
-              const Spacer(flex: 3),
+              const SizedBox(height: 32),
 
               // CTA
               AppButton(
@@ -153,7 +176,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
-              const SizedBox(height: AppTheme.space8),
+              const SizedBox(height: AppTheme.space24),
             ],
           ),
         ),

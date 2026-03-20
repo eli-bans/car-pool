@@ -125,7 +125,7 @@ class _DriverTripCardState extends ConsumerState<_DriverTripCard> {
       final data = resp.data as Map<String, dynamic>;
       final items = data['results'] as List? ?? data['data'] as List? ?? [];
       setState(() {
-        _bookings = (items as List)
+        _bookings = items
             .map((e) => BookingModel.fromJson(e as Map<String, dynamic>))
             .toList();
       });
@@ -260,6 +260,56 @@ class _DriverTripCardState extends ConsumerState<_DriverTripCard> {
                 itemBuilder: (ctx, i) =>
                     _BookingRow(booking: _bookings![i]),
               ),
+            // Cancel trip button — only for active trips
+            if (widget.trip.isActive) ...[
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.all(AppTheme.space16),
+                child: AppButton(
+                  label: 'Cancel Trip',
+                  variant: AppButtonVariant.secondary,
+                  small: true,
+                  icon: Icons.cancel_outlined,
+                  onPressed: () async {
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('Cancel Trip?'),
+                        content: const Text(
+                          'All accepted bookings will be cancelled. '
+                          'This cannot be undone.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('Keep'),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: const Text(
+                              'Cancel Trip',
+                              style: TextStyle(color: AppTheme.error),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed == true && mounted) {
+                      final ok = await ref
+                          .read(tripNotifierProvider.notifier)
+                          .cancel(widget.trip.id);
+                      if (ok && mounted) {
+                        ref.invalidate(driverTripsProvider);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                              content: Text('Trip cancelled.')),
+                        );
+                      }
+                    }
+                  },
+                ),
+              ),
+            ],
           ],
         ],
       ),
@@ -302,7 +352,7 @@ class _BookingRow extends ConsumerWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: AppTheme.success.withOpacity(0.15),
+                color: AppTheme.success.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(AppTheme.radiusFull),
               ),
               child: const Text(
@@ -321,7 +371,7 @@ class _BookingRow extends ConsumerWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: AppTheme.error.withOpacity(0.10),
+                color: AppTheme.error.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(AppTheme.radiusFull),
               ),
               child: const Text(

@@ -33,6 +33,11 @@ class TokenStorage {
     return token != null;
   }
 
+  Future<bool> isDemoMode() async {
+    final token = await _storage.read(key: _accessKey);
+    return token == 'demo';
+  }
+
   Future<void> clearTokens() async {
     await Future.wait([
       _storage.delete(key: _accessKey),

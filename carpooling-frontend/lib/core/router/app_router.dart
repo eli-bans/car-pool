@@ -13,6 +13,7 @@ import 'package:carpooling_frontend/features/driver/driver_trips_screen.dart';
 import 'package:carpooling_frontend/features/bookings/my_bookings_screen.dart';
 import 'package:carpooling_frontend/features/profile/profile_screen.dart';
 import 'package:carpooling_frontend/features/misc_screens.dart';
+import 'package:carpooling_frontend/features/rides/request_ride_screen.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'app_router.g.dart';
@@ -112,6 +113,13 @@ GoRouter appRouter(AppRouterRef ref) {
         path: '/profile/vehicles',
         name: 'vehicles',
         builder: (context, state) => const VehicleScreen(),
+      ),
+
+      // ─── Instant Rides ──────────────────────────────────────────────
+      GoRoute(
+        path: '/rides/request',
+        name: 'requestRide',
+        builder: (context, state) => const RequestRideScreen(),
       ),
 
       // ─── Rating ─────────────────────────────────────────────────────

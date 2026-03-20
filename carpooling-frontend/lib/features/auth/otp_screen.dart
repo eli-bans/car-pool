@@ -93,6 +93,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final displayPhone = widget.phoneNumber.replaceFirst('+233', '0');
 
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:carpooling_frontend/core/api/api_client.dart';
 import 'package:carpooling_frontend/core/api/api_endpoints.dart';
 import 'package:carpooling_frontend/core/theme/app_theme.dart';
@@ -19,11 +18,8 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
   final _formKey = GlobalKey<FormState>();
   final _originController = TextEditingController();
   final _destinationController = TextEditingController();
-  final _priceController = TextEditingController();
   final _seatsController = TextEditingController(text: '4');
   final _notesController = TextEditingController();
-
-  DateTime? _departureTime;
   String? _selectedVehicleId;
   List<VehicleModel> _vehicles = [];
   bool _loading = false;
@@ -39,7 +35,6 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
   void dispose() {
     _originController.dispose();
     _destinationController.dispose();
-    _priceController.dispose();
     _seatsController.dispose();
     _notesController.dispose();
     super.dispose();
@@ -51,7 +46,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
       final data = resp.data as Map<String, dynamic>;
       final items = data['results'] as List? ?? data['data'] as List? ?? resp.data as List? ?? [];
       setState(() {
-        _vehicles = (items as List)
+        _vehicles = items
             .map((e) => VehicleModel.fromJson(e as Map<String, dynamic>))
             .where((v) => v.isActive)
             .toList();
@@ -63,44 +58,8 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
     }
   }
 
-  Future<void> _pickDateTime() async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now().add(const Duration(hours: 1)),
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 60)),
-      builder: (ctx, child) => Theme(
-        data: Theme.of(ctx)
-            .copyWith(colorScheme: const ColorScheme.dark(primary: AppTheme.accent)),
-        child: child!,
-      ),
-    );
-    if (date == null || !mounted) return;
-
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.now(),
-      builder: (ctx, child) => Theme(
-        data: Theme.of(ctx)
-            .copyWith(colorScheme: const ColorScheme.dark(primary: AppTheme.accent)),
-        child: child!,
-      ),
-    );
-    if (time == null) return;
-
-    setState(() {
-      _departureTime = DateTime(date.year, date.month, date.day, time.hour, time.minute);
-    });
-  }
-
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_departureTime == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select departure time')),
-      );
-      return;
-    }
     if (_selectedVehicleId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please add a vehicle first')),
@@ -116,10 +75,10 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
         'destination': {'type': 'Point', 'coordinates': [-0.2, 5.62]},
         'origin_label': _originController.text.trim(),
         'destination_label': _destinationController.text.trim(),
-        'departure_time': _departureTime!.toUtc().toIso8601String(),
-        'price_per_seat': double.parse(_priceController.text),
+        'departure_time': DateTime.now().toUtc().toIso8601String(),
         'total_seats': int.parse(_seatsController.text),
-        if (_notesController.text.isNotEmpty) 'notes': _notesController.text.trim(),
+        if (_notesController.text.isNotEmpty)
+          'notes': _notesController.text.trim(),
       });
 
       if (mounted) {
@@ -174,76 +133,18 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
 
             const SizedBox(height: AppTheme.space24),
 
-            // ─── Schedule ──────────────────────────────────────────
-            _SectionLabel(label: 'Schedule'),
-            GestureDetector(
-              onTap: _pickDateTime,
-              child: Container(
-                padding: const EdgeInsets.all(AppTheme.space16),
-                decoration: BoxDecoration(
-                  color: AppTheme.surfaceElevated,
-                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                  border: Border.all(
-                    color: _departureTime != null ? AppTheme.accent : AppTheme.divider,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.calendar_month_rounded,
-                      color: _departureTime != null ? AppTheme.accent : AppTheme.textTertiary,
-                      size: 20,
-                    ),
-                    const SizedBox(width: AppTheme.space12),
-                    Text(
-                      _departureTime != null
-                          ? DateFormat('EEE, MMM d · hh:mm a').format(_departureTime!)
-                          : 'Select departure date & time',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: _departureTime != null
-                                ? AppTheme.textPrimary
-                                : AppTheme.textTertiary,
-                          ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            const SizedBox(height: AppTheme.space24),
-
-            // ─── Pricing & Seats ───────────────────────────────────
-            _SectionLabel(label: 'Pricing & Seats'),
-            Row(
-              children: [
-                Expanded(
-                  child: _FormField(
-                    controller: _priceController,
-                    hint: 'Price per seat (GHS)',
-                    icon: Icons.attach_money_rounded,
-                    keyboardType: TextInputType.number,
-                    validator: (v) {
-                      if (v!.isEmpty) return 'Required';
-                      if (double.tryParse(v) == null) return 'Invalid';
-                      return null;
-                    },
-                  ),
-                ),
-                const SizedBox(width: AppTheme.space8),
-                Expanded(
-                  child: _FormField(
-                    controller: _seatsController,
-                    hint: 'Total seats',
-                    icon: Icons.event_seat_rounded,
-                    keyboardType: TextInputType.number,
-                    validator: (v) {
-                      if (v!.isEmpty) return 'Required';
-                      if (int.tryParse(v) == null) return 'Invalid';
-                      return null;
-                    },
-                  ),
-                ),
-              ],
+            // ─── Seats ─────────────────────────────────────────────
+            _SectionLabel(label: 'Seats'),
+            _FormField(
+              controller: _seatsController,
+              hint: 'Total seats',
+              icon: Icons.event_seat_rounded,
+              keyboardType: TextInputType.number,
+              validator: (v) {
+                if (v!.isEmpty) return 'Required';
+                if (int.tryParse(v) == null) return 'Invalid';
+                return null;
+              },
             ),
 
             const SizedBox(height: AppTheme.space24),
@@ -260,7 +161,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
                   decoration: BoxDecoration(
                     color: AppTheme.accentSurface,
                     borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                    border: Border.all(color: AppTheme.accent.withOpacity(0.3)),
+                    border: Border.all(color: AppTheme.accent.withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     children: [
@@ -324,7 +225,35 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
               ),
             ),
 
-            const SizedBox(height: AppTheme.space32),
+            const SizedBox(height: AppTheme.space24),
+
+            // ─── Pricing Notice ────────────────────────────────────────
+            Container(
+              padding: const EdgeInsets.all(AppTheme.space16),
+              decoration: BoxDecoration(
+                color: AppTheme.accent.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                border: Border.all(
+                    color: AppTheme.accent.withValues(alpha: 0.2)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.info_outline_rounded,
+                      color: AppTheme.accent, size: 18),
+                  const SizedBox(width: AppTheme.space12),
+                  Expanded(
+                    child: Text(
+                      'Seat pricing is set by Lume based on your route and distance.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppTheme.textSecondary,
+                          ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: AppTheme.space24),
 
             AppButton(
               label: 'Post Trip',
